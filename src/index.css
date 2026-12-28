@@ -1,0 +1,353 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Hind Siliguri", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: #eee5de;
+}
+
+.dark body {
+  background: #171412;
+}
+
+.nakshi-background {
+  isolation: isolate;
+  position: relative;
+  background: #eee5de;
+}
+
+.nakshi-background > * {
+  position: relative;
+  z-index: 1;
+}
+
+.dark .nakshi-background {
+  background: #171412;
+}
+
+.nakshi-background::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("./assets/nakshi-background.png");
+  background-repeat: repeat;
+  background-size: 768px 576px;
+  opacity: 0.70;
+}
+
+.dark .nakshi-background::before {
+  filter: brightness(0.72) saturate(0.7);
+  opacity: 0.28;
+}
+
+@media (max-width: 640px) {
+  .nakshi-background::before {
+    background-size: 512px 384px;
+  }
+}
+
+::selection {
+  background: #245c45;
+  color: #fff;
+}
+
+.reader-shell {
+  overflow: visible;
+  border: 1px solid #e6e1d6;
+  border-radius: 16px;
+  background: #f1eee7;
+  padding: 10px;
+  box-shadow: 0 16px 40px rgba(36, 92, 69, 0.08);
+}
+
+.dark .reader-shell {
+  border-color: #2c3531;
+  background: #121614;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24);
+}
+
+.reader-toolbar {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 10px;
+}
+
+.reader-tool-button,
+.reader-icon-button,
+.reader-nav-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid #d8cfc0;
+  border-radius: 10px;
+  background: #fff;
+  color: #245c45;
+}
+
+.dark .reader-tool-button,
+.dark .reader-icon-button,
+.dark .reader-nav-button {
+  border-color: #3a4540;
+  background: #1c2420;
+  color: #8dceb4;
+}
+
+.reader-tool-button {
+  min-height: 38px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.reader-icon-button {
+  width: 38px;
+  height: 38px;
+}
+
+.reader-position {
+  margin-left: 2px;
+  color: #777266;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dark .reader-position {
+  color: #b8b1a4;
+}
+
+.reader-chapter-menu {
+  position: absolute;
+  z-index: 20;
+  top: 8px;
+  left: 8px;
+  width: min(280px, calc(100% - 16px));
+  max-height: 420px;
+  overflow-y: auto;
+  border: 1px solid #d8cfc0;
+  border-radius: 12px;
+  background: #fff;
+  padding: 6px;
+  box-shadow: 0 14px 32px rgba(28, 25, 23, 0.16);
+}
+
+.dark .reader-chapter-menu {
+  border-color: #3a4540;
+  background: #1c2420;
+}
+
+.reader-chapter-link {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 28px 1fr;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  padding: 9px;
+  text-align: left;
+  font-size: 14px;
+}
+
+.reader-chapter-link > span:first-child {
+  color: #777266;
+  text-align: center;
+}
+
+.reader-chapter-link-active {
+  background: rgba(36, 92, 69, 0.1);
+  color: #245c45;
+  font-weight: 700;
+}
+
+.reader-page {
+  min-height: 720px;
+  width: 100%;
+  border: 1px solid #d8d0c1;
+  border-radius: 3px;
+  background: #fffdf8;
+  padding: clamp(28px, 7vw, 72px);
+  color: #26231f;
+  box-shadow: 0 8px 24px rgba(28, 25, 23, 0.08);
+}
+
+.dark .reader-page {
+  border-color: #3a4540;
+  background: #1c2420;
+  color: #eee9df;
+  box-shadow: none;
+}
+
+.reader-text {
+  line-height: 1.95;
+  overflow-wrap: anywhere;
+  text-align: justify;
+}
+
+.reader-navigation {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 2px 2px;
+}
+
+.reader-nav-button {
+  min-height: 42px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.reader-nav-button:first-child {
+  justify-self: start;
+}
+
+.reader-nav-button:last-child {
+  justify-self: end;
+}
+
+.reader-nav-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+
+.reader-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: 1fr minmax(180px, 420px) 1fr;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  border-bottom: 1px solid #d8cfc0;
+  background: rgba(250, 249, 246, 0.96);
+  padding: 8px 16px;
+  backdrop-filter: blur(10px);
+}
+
+.dark .reader-topbar {
+  border-bottom-color: #2c3531;
+  background: rgba(18, 22, 20, 0.96);
+}
+
+.reader-back-button {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 7px;
+  border-radius: 10px;
+  padding: 8px 10px;
+  color: #245c45;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.dark .reader-back-button {
+  color: #8dceb4;
+}
+
+.reader-workspace {
+  width: min(860px, calc(100% - 24px));
+  margin: 0 auto;
+  padding: 24px 0 40px;
+}
+
+.reader-chapter-menu-fixed {
+  position: fixed;
+  top: 72px;
+  left: max(12px, calc((100vw - 860px) / 2));
+  width: min(320px, calc(100vw - 24px));
+}
+
+@media (max-width: 640px) {
+  .reader-shell {
+    padding: 6px;
+  }
+
+  .reader-page {
+    min-height: 620px;
+    padding: 24px 18px;
+  }
+
+  .reader-navigation > span {
+    display: none;
+  }
+
+  .reader-navigation {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .reader-topbar {
+    grid-template-columns: auto 1fr auto;
+    gap: 6px;
+    padding: 7px 8px;
+  }
+
+  .reader-back-button span {
+    display: none;
+  }
+
+  .reader-workspace {
+    width: calc(100% - 16px);
+    padding-top: 12px;
+  }
+
+  .reader-chapter-menu-fixed {
+    top: 68px;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  .reader-topbar,
+  .reader-navigation,
+  .reader-chapter-menu {
+    display: none !important;
+  }
+
+  body,
+  .book-reader,
+  .reader-workspace,
+  .reader-page {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  .reader-workspace {
+    padding: 0 !important;
+  }
+
+  .reader-page {
+    min-height: 0 !important;
+    padding: 0 !important;
+    color: #000 !important;
+  }
+
+  .reader-text {
+    font-size: 12pt !important;
+  }
+}
