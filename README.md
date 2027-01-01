@@ -1,36 +1,39 @@
-# React + Vite
+# Granthoneer
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The project is split into two independently runnable applications:
 
-Currently, two official plugins are available:
+- `frontend/` contains the React + Vite client.
+- `backend/` contains the Express API and MongoDB integration.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Run locally
 
-## React Compiler
+Start the backend in one terminal:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```powershell
+cd backend
+npm install
+npm start
+```
 
-## Backend
+In another terminal, start the frontend:
 
-The Express backend is in `server/` and uses the official MongoDB Node.js driver.
+```powershell
+cd frontend
+npm install
+npm run dev
+```
 
-1. Add your MongoDB Atlas connection string to `server/.env` as `MONGO_URI=...`.
-   In Atlas, create a database user and allow your development IP address in
-   Network Access before connecting. Keep the URI private and never put it in
-   frontend code.
-2. From the `server` directory, run `npm install` once and then `npm start`.
-3. Check `http://localhost:3000/api/health` for the API and database status.
+The backend uses port `3000` by default; check `http://localhost:3000/api/health`.
+Set `MONGO_URI` in `backend/.env` to your MongoDB Atlas connection string.
+Create a database user and allow your development IP in Atlas Network Access.
+Keep the URI private and percent-encode special characters in credentials.
 
-The backend uses port `3000` by default and reads `MONGO_URI` from `server/.env`.
-If that port is already in use, start the backend with `PORT=3001` (PowerShell:
-`$env:PORT=3001; npm start`) and set the frontend's `VITE_API_BASE_URL` to
-`http://localhost:3001` before running Vite.
-Replace the URI's username and password placeholders with your Atlas database
-user credentials. Percent-encode special characters in either credential.
+If port `3000` is already in use, start the backend with `PORT=3001` from its
+terminal (`$env:PORT=3001; npm start`) and set
+`VITE_API_BASE_URL=http://localhost:3001` in `frontend/.env`.
 
 Email registration sends a one-time code before creating a reader or writer
-account. Configure Gmail SMTP in `server/.env`:
+account. Configure Gmail SMTP in `backend/.env`:
 
 ```env
 SMTP_HOST=smtp.gmail.com
@@ -51,7 +54,7 @@ Registration uses `POST /api/auth/register/request-otp`,
 
 Authentication uses signed HS256 JWT bearer tokens, with a hashed MongoDB
 session record so logout and account deactivation can revoke tokens. Set
-`JWT_SECRET` in `server/.env` to a private random value of at least 32 bytes.
+`JWT_SECRET` in `backend/.env` to a private random value of at least 32 bytes.
 Generate one with:
 
 ```powershell
@@ -61,8 +64,8 @@ node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'
 The backend refuses to start if `JWT_SECRET` is missing or too short.
 
 Google sign-in requires a Web OAuth client ID from Google Cloud. Set
-`GOOGLE_CLIENT_ID` in `server/.env` and the same value as
-`VITE_GOOGLE_CLIENT_ID` in the frontend `.env`; add the frontend origin to the
+`GOOGLE_CLIENT_ID` in `backend/.env` and the same value as
+`VITE_GOOGLE_CLIENT_ID` in `frontend/.env`; add the frontend origin to the
 OAuth client's authorized JavaScript origins. The backend verifies each Google
 credential before creating or signing in a reader account.
 
@@ -71,13 +74,13 @@ those three OTP endpoints above.
 
 The backend seeds library records into the MongoDB `books`, `writers`, and
 `categories` collections when it starts. The frontend reads the library from
-`GET /api/library`; the seed records are kept in `server/seed/libraryData.js`
+`GET /api/library`; the seed records are kept in `backend/seed/libraryData.js`
 and are inserted only when their IDs/names are not already present.
 
 Writer sessions use JWT bearer tokens backed by hashed session records in the
 MongoDB `sessions` collection. Writers can upload PNG, JPEG, or WebP covers (up
 to 5 MB) and manage their own books from the writer dashboard. Cover files are
-served from `server/uploads`; book metadata and chapter text are stored in the
+served from `backend/uploads`; book metadata and chapter text are stored in the
 `books` collection. Drafts are private to their author; a publish request stays
 pending until an administrator approves it and then becomes available through
 `GET /api/library`.

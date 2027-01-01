@@ -1,7 +1,8 @@
 const fs = require('fs')
 const path = require('path')
 
-const dataFile = path.join(process.cwd(), 'src', 'data', 'mockData.js')
+const frontendRoot = path.resolve(__dirname, '..')
+const dataFile = path.join(frontendRoot, 'src', 'data', 'mockData.js')
 let data = fs.readFileSync(dataFile, 'utf8')
 
 const booksSection = data.slice(
@@ -16,7 +17,7 @@ if (!books.length) {
   throw new Error('No books found in mockData.js')
 }
 
-const coversDirectory = path.join(process.cwd(), 'public', 'covers')
+const coversDirectory = path.join(frontendRoot, 'public', 'covers')
 fs.mkdirSync(coversDirectory, { recursive: true })
 data = data.replace(/^\s*image: "\/covers\/[^"]+\.svg",\n/gm, '')
 

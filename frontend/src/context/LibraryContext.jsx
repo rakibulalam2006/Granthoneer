@@ -48,7 +48,7 @@ async function requestAuth(endpoint, payload) {
   if (!contentType.includes('application/json')) {
     if (response.status === 404) {
       throw new Error(
-        'অ্যাকাউন্ট API পাওয়া যায়নি। server ফোল্ডার থেকে নতুন backend চালু করুন।'
+        'অ্যাকাউন্ট API পাওয়া যায়নি। backend ফোল্ডার থেকে backend চালু করুন।'
       )
     }
     throw new Error('সার্ভার থেকে সঠিক JSON উত্তর পাওয়া যায়নি।')

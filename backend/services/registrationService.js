@@ -130,7 +130,7 @@ export async function requestRegistrationOtp(data) {
     }
     if (error.code === 'SMTP_NOT_CONFIGURED') {
       throw new RegistrationFlowError(
-        'Gmail SMTP কনফিগার করা হয়নি। server/.env-এ SMTP credentials দিন।',
+        'Gmail SMTP কনফিগার করা হয়নি। backend/.env-এ SMTP credentials দিন।',
         503,
         error.code
       )

@@ -9,7 +9,7 @@ export async function connectToDatabase() {
 
   if (!uri || uri.includes('<db_username>') || uri.includes('<db_password>')) {
     throw new Error(
-      'Replace the MongoDB username and password placeholders in server/.env.'
+      'Replace the MongoDB username and password placeholders in backend/.env.'
     )
   }
 
