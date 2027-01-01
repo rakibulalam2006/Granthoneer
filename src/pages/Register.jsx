@@ -1,11 +1,11 @@
-import { BookOpen, Feather } from "lucide-react";
-import { Link, Navigate } from "react-router-dom";
-import { useLibrary } from "../context/LibraryContext";
+import { BookOpen, Feather } from 'lucide-react'
+import { Link, Navigate } from 'react-router-dom'
+import { useLibrary } from '../context/LibraryContext'
 
 export default function Register() {
-  const { user } = useLibrary();
+  const { user } = useLibrary()
 
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to="/" replace />
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12">
@@ -48,11 +48,14 @@ export default function Register() {
         </Link>
       </div>
       <p className="mt-6 text-center text-sm">
-        আগে থেকে অ্যাকাউন্ট আছে?{" "}
-        <Link to="/login" className="font-medium text-[#245C45] dark:text-[#8dceb4]">
+        আগে থেকে অ্যাকাউন্ট আছে?{' '}
+        <Link
+          to="/login"
+          className="font-medium text-[#245C45] dark:text-[#8dceb4]"
+        >
           প্রবেশ
         </Link>
       </p>
     </div>
-  );
+  )
 }

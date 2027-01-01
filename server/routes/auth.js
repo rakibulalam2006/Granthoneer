@@ -1,144 +1,247 @@
-import { Router } from "express";
-import { createHash, randomBytes } from "node:crypto";
-import { getDatabase } from "../config/db.js";
-import { hashPassword, verifyPassword } from "../lib/passwords.js";
-import { requireAuth } from "../middleware/auth.js";
+import { Router } from 'express'
+import { OAuth2Client } from 'google-auth-library'
+import { getDatabase } from '../config/db.js'
+import { recordActivity } from '../lib/activity.js'
+import { hashPassword, verifyPassword } from '../lib/passwords.js'
+import { requireAuth } from '../middleware/auth.js'
+import {
+  requestRegistrationOtp,
+  resendRegistrationOtp,
+  verifyRegistrationOtp,
+} from '../controllers/registrationController.js'
+import { createSession, publicUser } from '../services/authSessionService.js'
+import { validateRegistration } from '../services/registrationValidation.js'
 
-const router = Router();
-const collectionName = "users";
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const dummyPasswordHash = `scrypt$${"0".repeat(32)}$${"0".repeat(128)}`;
+const router = Router()
+const collectionName = 'users'
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const dummyPasswordHash = `scrypt$${'0'.repeat(32)}$${'0'.repeat(128)}`
 
-function publicUser(user) {
-  return {
-    id: user._id.toString(),
-    name: user.name,
-    email: user.email,
-    role: user.role,
-    penName: user.penName,
-    bio: user.bio,
-    profileImage: user.profileImage,
-  };
+export { validateRegistration }
+
+function normalizeEmail(email) {
+  return email.trim().toLowerCase()
 }
 
-async function createSession(user) {
-  const token = randomBytes(32).toString("hex");
-  await getDatabase().collection("sessions").insertOne({
-    userId: user._id,
-    tokenHash: createHash("sha256").update(token).digest("hex"),
-    createdAt: new Date(),
-    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-  });
-  return token;
-}
+router.post('/register/request-otp', requestRegistrationOtp)
+router.post('/register/resend-otp', resendRegistrationOtp)
+router.post('/register/verify-otp', verifyRegistrationOtp)
 
-function validateRegistration(body) {
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return "নিবন্ধনের তথ্য সঠিক নয়।";
+router.post('/google', async (request, response) => {
+  const { credential } = request.body ?? {}
+  if (typeof credential !== 'string' || credential.length > 8192) {
+    return response
+      .status(400)
+      .json({ message: 'Google sign-in তথ্য সঠিক নয়।' })
   }
-  if (typeof body.name !== "string" || body.name.trim().length < 2 || body.name.trim().length > 100) {
-    return "নাম ২ থেকে ১০০ অক্ষরের মধ্যে হতে হবে।";
-  }
-  if (typeof body.email !== "string" || body.email.trim().length > 254 || !emailPattern.test(body.email.trim())) {
-    return "সঠিক ইমেইল দিন।";
-  }
-  if (typeof body.password !== "string" || body.password.length < 6 || body.password.length > 128) {
-    return "পাসওয়ার্ড ৬ থেকে ১২৮ অক্ষরের মধ্যে হতে হবে।";
-  }
-  if (body.role !== "reader" && body.role !== "writer") {
-    return "অ্যাকাউন্টের ধরন সঠিক নয়।";
-  }
-  if (body.role === "writer" && (typeof body.penName !== "string" || body.penName.trim().length < 2 || body.penName.trim().length > 100)) {
-    return "লেখক নাম ২ থেকে ১০০ অক্ষরের মধ্যে হতে হবে।";
-  }
-  if (body.bio !== undefined && (typeof body.bio !== "string" || body.bio.length > 2000)) {
-    return "পরিচিতি সর্বোচ্চ ২০০০ অক্ষরের হতে পারে।";
-  }
-  if (body.profileImage !== undefined && (typeof body.profileImage !== "string" || body.profileImage.length > 1_800_000)) {
-    return "প্রোফাইল ছবিটি খুব বড়।";
+  const clientId = process.env.GOOGLE_CLIENT_ID
+  if (!clientId) {
+    return response
+      .status(503)
+      .json({ message: 'Google sign-in এখনো কনফিগার করা হয়নি।' })
   }
 
-  return null;
-}
-
-router.post("/register", async (request, response) => {
-  const validationError = validateRegistration(request.body);
-  if (validationError) {
-    return response.status(400).json({ message: validationError });
+  let payload
+  try {
+    const ticket = await new OAuth2Client(clientId).verifyIdToken({
+      idToken: credential,
+      audience: clientId,
+    })
+    payload = ticket.getPayload()
+  } catch (error) {
+    console.error('Google credential verification failed:', error)
+    return response
+      .status(401)
+      .json({ message: 'Google account যাচাই করা যায়নি। আবার চেষ্টা করুন।' })
   }
-
-  const { name, email, password, role, penName = "", bio = "", profileImage = "" } = request.body;
-  const normalizedEmail = email.trim().toLowerCase();
-  const users = getDatabase().collection(collectionName);
+  if (
+    typeof payload?.sub !== 'string' ||
+    typeof payload.email !== 'string' ||
+    !emailPattern.test(payload.email) ||
+    payload.email_verified !== true
+  ) {
+    return response
+      .status(401)
+      .json({ message: 'যাচাইকৃত Google account ব্যবহার করুন।' })
+  }
 
   try {
-    const passwordHash = await hashPassword(password);
-    const user = {
-      name: name.trim(),
-      email: normalizedEmail,
-      passwordHash,
-      role,
-      penName: role === "writer" ? penName.trim() : "",
-      bio: role === "writer" ? bio.trim() : "",
-      profileImage,
-      createdAt: new Date(),
-    };
-    const result = await users.insertOne(user);
-    const savedUser = { ...user, _id: result.insertedId };
-    const token = await createSession(savedUser);
-    return response.status(201).json({
-      user: publicUser(savedUser),
-      token,
-    });
-  } catch (error) {
-    if (error.code === 11000) {
-      return response.status(409).json({ message: "এই ইমেইলে অ্যাকাউন্ট আছে। নতুন করে নিবন্ধন না করে প্রবেশ করুন।" });
-    }
-    console.error("User registration failed:", error);
-    return response.status(500).json({ message: "নিবন্ধন সম্পন্ন করা যায়নি। পরে আবার চেষ্টা করুন।" });
-  }
-});
+    const users = getDatabase().collection(collectionName)
+    const normalizedEmail = normalizeEmail(payload.email)
+    let user =
+      (await users.findOne({ googleSub: payload.sub })) ||
+      (await users.findOne({ email: normalizedEmail }))
+    let isNewUser = false
 
-router.post("/login", async (request, response) => {
-  const { email, password } = request.body ?? {};
+    if (user?.googleSub && user.googleSub !== payload.sub) {
+      return response
+        .status(409)
+        .json({ message: 'এই ইমেইলটি অন্য Google account-এর সাথে যুক্ত।' })
+    }
+    if (!user) {
+      const settings = await getDatabase()
+        .collection('settings')
+        .findOne({ key: 'platform' })
+      if (settings?.readerRegistrationEnabled === false) {
+        return response
+          .status(403)
+          .json({ message: 'নতুন পাঠক account registration আপাতত বন্ধ আছে।' })
+      }
+      const newUser = {
+        name:
+          (typeof payload.name === 'string' && payload.name.trim()) ||
+          normalizedEmail.split('@')[0],
+        email: normalizedEmail,
+        googleSub: payload.sub,
+        role: 'reader',
+        status: 'active',
+        penName: '',
+        bio: '',
+        profileImage: payload.picture || '',
+        createdAt: new Date(),
+      }
+      const result = await users.insertOne(newUser)
+      user = { ...newUser, _id: result.insertedId }
+      isNewUser = true
+    } else if (user.status && user.status !== 'active') {
+      return response
+        .status(403)
+        .json({ message: 'এই অ্যাকাউন্টটি সক্রিয় নয়।' })
+    } else if (!user.googleSub) {
+      await users.updateOne(
+        { _id: user._id },
+        { $set: { googleSub: payload.sub } }
+      )
+      user = { ...user, googleSub: payload.sub }
+    }
+
+    const token = await createSession(user)
+    if (isNewUser) {
+      await recordActivity({
+        actor: user,
+        action: 'user.registered',
+        targetType: 'user',
+        targetId: user._id,
+        targetLabel: user.name,
+      })
+    }
+    return response
+      .status(isNewUser ? 201 : 200)
+      .json({ user: publicUser(user), token })
+  } catch (error) {
+    console.error('Google sign-in failed:', error)
+    return response
+      .status(error.code === 11000 ? 409 : 500)
+      .json({
+        message:
+          error.code === 11000
+            ? 'এই ইমেইলে অ্যাকাউন্ট আছে। আবার Google দিয়ে প্রবেশ করুন।'
+            : 'Google দিয়ে প্রবেশ করা যায়নি। পরে আবার চেষ্টা করুন।',
+      })
+  }
+})
+
+router.post('/login', async (request, response) => {
+  const { email, password } = request.body ?? {}
   if (
-    typeof email !== "string" ||
+    typeof email !== 'string' ||
     email.trim().length > 254 ||
     !emailPattern.test(email.trim()) ||
-    typeof password !== "string" ||
+    typeof password !== 'string' ||
     password.length < 6 ||
     password.length > 128
   ) {
-    return response.status(400).json({ message: "সঠিক ইমেইল ও পাসওয়ার্ড দিন।" });
+    return response
+      .status(400)
+      .json({ message: 'সঠিক ইমেইল ও পাসওয়ার্ড দিন।' })
   }
 
   try {
     const user = await getDatabase().collection(collectionName).findOne({
-      email: email.trim().toLowerCase(),
-    });
-    const passwordMatches = await verifyPassword(password, user?.passwordHash ?? dummyPasswordHash);
+      email: normalizeEmail(email),
+    })
+    const passwordMatches = await verifyPassword(
+      password,
+      user?.passwordHash ?? dummyPasswordHash
+    )
     if (!user || !passwordMatches) {
-      return response.status(401).json({ message: "ইমেইল বা পাসওয়ার্ড সঠিক নয়।" });
+      return response
+        .status(401)
+        .json({ message: 'ইমেইল বা পাসওয়ার্ড সঠিক নয়।' })
     }
-    const token = await createSession(user);
-    return response.status(200).json({ user: publicUser(user), token });
+    if (user.status && user.status !== 'active') {
+      return response
+        .status(403)
+        .json({ message: 'এই অ্যাকাউন্টটি সক্রিয় নয়।' })
+    }
+    const token = await createSession(user)
+    return response.status(200).json({ user: publicUser(user), token })
   } catch (error) {
-    console.error("User login failed:", error);
-    return response.status(500).json({ message: "প্রবেশ করা যায়নি। পরে আবার চেষ্টা করুন।" });
+    console.error('User login failed:', error)
+    return response
+      .status(500)
+      .json({ message: 'প্রবেশ করা যায়নি। পরে আবার চেষ্টা করুন।' })
   }
-});
+})
 
-router.post("/logout", requireAuth, async (request, response, next) => {
+router.patch('/password', requireAuth, async (request, response, next) => {
+  const { currentPassword, newPassword } = request.body ?? {}
+  if (
+    typeof currentPassword !== 'string' ||
+    currentPassword.length < 6 ||
+    currentPassword.length > 128 ||
+    typeof newPassword !== 'string' ||
+    newPassword.length < 6 ||
+    newPassword.length > 128
+  ) {
+    return response.status(400).json({
+      message: 'বর্তমান পাসওয়ার্ড ও ৬–১২৮ অক্ষরের নতুন পাসওয়ার্ড দিন।',
+    })
+  }
+
   try {
-    await getDatabase().collection("sessions").deleteOne({ tokenHash: request.authTokenHash });
-    return response.status(200).json({ message: "সফলভাবে বের হয়েছেন।" });
+    const matches = await verifyPassword(
+      currentPassword,
+      request.authUser.passwordHash
+    )
+    if (!matches) {
+      return response
+        .status(401)
+        .json({ message: 'বর্তমান পাসওয়ার্ড সঠিক নয়।' })
+    }
+
+    const passwordHash = await hashPassword(newPassword)
+    await getDatabase()
+      .collection(collectionName)
+      .updateOne(
+        { _id: request.authUser._id },
+        { $set: { passwordHash, updatedAt: new Date() } }
+      )
+    await getDatabase()
+      .collection('sessions')
+      .deleteMany({
+        userId: request.authUser._id,
+        tokenHash: { $ne: request.authTokenHash },
+      })
+    return response.status(200).json({ message: 'পাসওয়ার্ড পরিবর্তন হয়েছে।' })
   } catch (error) {
-    return next(error);
+    return next(error)
   }
-});
+})
 
-router.get("/session", requireAuth, (request, response) => {
-  return response.status(200).json({ user: publicUser(request.authUser) });
-});
+router.post('/logout', requireAuth, async (request, response, next) => {
+  try {
+    await getDatabase()
+      .collection('sessions')
+      .deleteOne({ tokenHash: request.authTokenHash })
+    return response.status(200).json({ message: 'সফলভাবে বের হয়েছেন।' })
+  } catch (error) {
+    return next(error)
+  }
+})
 
-export default router;
+router.get('/session', requireAuth, (request, response) => {
+  return response.status(200).json({ user: publicUser(request.authUser) })
+})
+
+export default router

@@ -1,50 +1,55 @@
-import { useState } from "react";
+import { useState } from 'react'
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
-const MAX_DIMENSION = 512;
+const MAX_FILE_SIZE = 5 * 1024 * 1024
+const MAX_DIMENSION = 512
 
 export default function ProfileImageField({ value, onChange }) {
-  const [error, setError] = useState("");
+  const [error, setError] = useState('')
 
   function selectImage(event) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    setError("");
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setError('')
 
-    if (!file.type.startsWith("image/")) {
-      setError("ছবির ফাইল নির্বাচন করুন।");
-      return;
+    if (!file.type.startsWith('image/')) {
+      setError('ছবির ফাইল নির্বাচন করুন।')
+      return
     }
     if (file.size > MAX_FILE_SIZE) {
-      setError("ছবির ফাইল ৫ এমবির মধ্যে হতে হবে।");
-      return;
+      setError('ছবির ফাইল ৫ এমবির মধ্যে হতে হবে।')
+      return
     }
 
-    const reader = new FileReader();
-    reader.onerror = () => setError("ছবিটি পড়া যায়নি। অন্য ছবি নির্বাচন করুন।");
+    const reader = new FileReader()
+    reader.onerror = () =>
+      setError('ছবিটি পড়া যায়নি। অন্য ছবি নির্বাচন করুন।')
     reader.onload = () => {
-      const image = new Image();
-      image.onerror = () => setError("ছবিটি খোলা যায়নি। অন্য ছবি নির্বাচন করুন।");
+      const image = new Image()
+      image.onerror = () =>
+        setError('ছবিটি খোলা যায়নি। অন্য ছবি নির্বাচন করুন।')
       image.onload = () => {
-        const scale = Math.min(1, MAX_DIMENSION / Math.max(image.width, image.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(image.width * scale));
-        canvas.height = Math.max(1, Math.round(image.height * scale));
-        const context = canvas.getContext("2d");
+        const scale = Math.min(
+          1,
+          MAX_DIMENSION / Math.max(image.width, image.height)
+        )
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.max(1, Math.round(image.width * scale))
+        canvas.height = Math.max(1, Math.round(image.height * scale))
+        const context = canvas.getContext('2d')
         if (!context) {
-          setError("ছবিটি প্রস্তুত করা যায়নি। অন্য ছবি নির্বাচন করুন।");
-          return;
+          setError('ছবিটি প্রস্তুত করা যায়নি। অন্য ছবি নির্বাচন করুন।')
+          return
         }
 
-        context.fillStyle = "#fff";
-        context.fillRect(0, 0, canvas.width, canvas.height);
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        onChange(canvas.toDataURL("image/jpeg", 0.82));
-      };
-      image.src = reader.result;
-    };
-    reader.readAsDataURL(file);
+        context.fillStyle = '#fff'
+        context.fillRect(0, 0, canvas.width, canvas.height)
+        context.drawImage(image, 0, 0, canvas.width, canvas.height)
+        onChange(canvas.toDataURL('image/jpeg', 0.82))
+      }
+      image.src = reader.result
+    }
+    reader.readAsDataURL(file)
   }
 
   return (
@@ -62,7 +67,9 @@ export default function ProfileImageField({ value, onChange }) {
           </span>
         )}
         <span>
-          <span className="block text-sm font-medium">প্রোফাইল ছবি যোগ করুন</span>
+          <span className="block text-sm font-medium">
+            প্রোফাইল ছবি যোগ করুন
+          </span>
           <span className="mt-1 block text-xs text-[#5f675f] dark:text-[#c9c2b4]">
             ঐচ্ছিক · সর্বোচ্চ ৫ এমবি
           </span>
@@ -75,7 +82,9 @@ export default function ProfileImageField({ value, onChange }) {
           className="sr-only"
         />
       </label>
-      {error ? <p className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p> : null}
+      {error ? (
+        <p className="mt-2 text-sm text-red-700 dark:text-red-300">{error}</p>
+      ) : null}
     </div>
-  );
+  )
 }

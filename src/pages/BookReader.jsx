@@ -1,64 +1,85 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, List, Minus, Plus, Printer } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { useLibrary } from "../context/LibraryContext";
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  List,
+  Minus,
+  Plus,
+  Printer,
+} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { useLibrary } from '../context/LibraryContext'
 
 export default function BookReader() {
-  const { id } = useParams();
-  const { getBook, libraryLoading, libraryError } = useLibrary();
-  const book = getBook(id);
-  const chapters = book?.chapters?.length ? book.chapters : [];
-  const [activeChapter, setActiveChapter] = useState(0);
-  const [fontSize, setFontSize] = useState(18);
-  const [chapterMenuOpen, setChapterMenuOpen] = useState(false);
+  const { id } = useParams()
+  const { getBook, libraryLoading, libraryError } = useLibrary()
+  const book = getBook(id)
+  const chapters = book?.chapters?.length ? book.chapters : []
+  const [activeChapter, setActiveChapter] = useState(0)
+  const [fontSize, setFontSize] = useState(18)
+  const [chapterMenuOpen, setChapterMenuOpen] = useState(false)
 
   useEffect(() => {
-    setActiveChapter(0);
-    setChapterMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: "auto" });
-  }, [id]);
+    setActiveChapter(0)
+    setChapterMenuOpen(false)
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  }, [id])
 
   useEffect(() => {
     function handleKeyDown(event) {
-      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
-      if (event.key === "ArrowLeft" && activeChapter > 0) {
-        setActiveChapter((current) => current - 1);
-        window.scrollTo({ top: 0, behavior: "smooth" });
+      if (
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLTextAreaElement
+      )
+        return
+      if (event.key === 'ArrowLeft' && activeChapter > 0) {
+        setActiveChapter((current) => current - 1)
+        window.scrollTo({ top: 0, behavior: 'smooth' })
       }
-      if (event.key === "ArrowRight" && activeChapter < chapters.length - 1) {
-        setActiveChapter((current) => current + 1);
-        window.scrollTo({ top: 0, behavior: "smooth" });
+      if (event.key === 'ArrowRight' && activeChapter < chapters.length - 1) {
+        setActiveChapter((current) => current + 1)
+        window.scrollTo({ top: 0, behavior: 'smooth' })
       }
     }
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeChapter, chapters.length]);
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [activeChapter, chapters.length])
 
   function openChapter(index) {
-    setActiveChapter(index);
-    setChapterMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setActiveChapter(index)
+    setChapterMenuOpen(false)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   if (libraryLoading) {
-    return <p className="mx-auto max-w-3xl px-4 py-16 text-center">বই লোড হচ্ছে…</p>;
+    return (
+      <p className="mx-auto max-w-3xl px-4 py-16 text-center">বই লোড হচ্ছে…</p>
+    )
   }
 
   if (!book) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
-        <h1 className="text-2xl font-semibold">{libraryError ? "বইটি লোড করা যায়নি" : "বইটি পাওয়া যায়নি"}</h1>
-        <Link to="/books" className="mt-4 inline-flex items-center gap-2 text-[#245C45] underline dark:text-[#8dceb4]">
+        <h1 className="text-2xl font-semibold">
+          {libraryError ? 'বইটি লোড করা যায়নি' : 'বইটি পাওয়া যায়নি'}
+        </h1>
+        <Link
+          to="/books"
+          className="mt-4 inline-flex items-center gap-2 text-[#245C45] underline dark:text-[#8dceb4]"
+        >
           <ArrowLeft size={16} />
           সব বই দেখুন
         </Link>
       </div>
-    );
+    )
   }
 
-  const content = chapters.length ? chapters[activeChapter].content : book.preview;
-  const title = chapters.length ? chapters[activeChapter].title : "পাঠের নমুনা";
+  const content = chapters.length
+    ? chapters[activeChapter].content
+    : book.preview
+  const title = chapters.length ? chapters[activeChapter].title : 'পাঠের নমুনা'
 
   return (
     <main className="book-reader min-h-screen bg-[#e8e3d8] text-[#1c1917] dark:bg-[#171412] dark:text-[#f4f1ea]">
@@ -120,13 +141,16 @@ export default function BookReader() {
 
       <div className="reader-workspace">
         {chapterMenuOpen ? (
-          <nav className="reader-chapter-menu reader-chapter-menu-fixed" aria-label="বইয়ের অধ্যায়">
+          <nav
+            className="reader-chapter-menu reader-chapter-menu-fixed"
+            aria-label="বইয়ের অধ্যায়"
+          >
             {chapters.map((chapter, index) => (
               <button
                 type="button"
                 key={`${chapter.title}-${index}`}
                 onClick={() => openChapter(index)}
-                className={`reader-chapter-link ${index === activeChapter ? "reader-chapter-link-active" : ""}`}
+                className={`reader-chapter-link ${index === activeChapter ? 'reader-chapter-link-active' : ''}`}
               >
                 <span>{index + 1}</span>
                 <span>{chapter.title}</span>
@@ -138,11 +162,14 @@ export default function BookReader() {
         <article className="reader-page">
           <header className="mb-8 border-b border-[#d8cfc0] pb-5 text-center dark:border-[#3a4540]">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#245C45] dark:text-[#8dceb4]">
-              {chapters.length ? `অধ্যায় ${activeChapter + 1}` : "Granthoneer"}
+              {chapters.length ? `অধ্যায় ${activeChapter + 1}` : 'Granthoneer'}
             </p>
             <h1 className="mt-2 text-2xl font-semibold">{title}</h1>
           </header>
-          <div className="reader-text whitespace-pre-wrap" style={{ fontSize: `${fontSize}px` }}>
+          <div
+            className="reader-text whitespace-pre-wrap"
+            style={{ fontSize: `${fontSize}px` }}
+          >
             {content}
           </div>
           {chapters.length ? (
@@ -179,5 +206,5 @@ export default function BookReader() {
         ) : null}
       </div>
     </main>
-  );
+  )
 }

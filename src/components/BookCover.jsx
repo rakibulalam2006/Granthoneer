@@ -1,8 +1,10 @@
-export default function BookCover({ book, className = "" }) {
+export default function BookCover({ book, className = '' }) {
   return (
     <div
       className={`relative overflow-hidden ${className}`}
-      style={{ background: `linear-gradient(165deg, ${book.cover.from}, ${book.cover.to})` }}
+      style={{
+        background: `linear-gradient(165deg, ${book.cover.from}, ${book.cover.to})`,
+      }}
     >
       {book.image && (
         <img
@@ -11,7 +13,7 @@ export default function BookCover({ book, className = "" }) {
           className="absolute inset-0 h-full w-full object-cover"
           loading="lazy"
           onError={(event) => {
-            event.currentTarget.hidden = true;
+            event.currentTarget.hidden = true
           }}
         />
       )}
@@ -19,12 +21,14 @@ export default function BookCover({ book, className = "" }) {
       <div className="absolute inset-y-0 left-0 w-2.5 bg-black/25" />
       <div className="absolute right-4 top-4 h-16 w-16 rounded-full border border-white/20" />
       <div className="relative flex h-full flex-col justify-between p-4 text-[#FAF9F6]">
-        <p className="text-xs font-medium tracking-wide text-white/75">{book.category}</p>
+        <p className="text-xs font-medium tracking-wide text-white/75">
+          {book.category}
+        </p>
         <div>
           <p className="text-lg font-semibold leading-snug">{book.title}</p>
           <p className="mt-2 text-xs text-white/70">{book.year}</p>
         </div>
       </div>
     </div>
-  );
+  )
 }
