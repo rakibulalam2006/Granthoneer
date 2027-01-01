@@ -12,7 +12,7 @@ Start the backend in one terminal:
 ```powershell
 cd backend
 npm install
-npm start
+npm run dev
 ```
 
 In another terminal, start the frontend:
@@ -24,6 +24,8 @@ npm run dev
 ```
 
 The backend uses port `3000` by default; check `http://localhost:3000/api/health`.
+Use `npm start` in production; `npm run dev` restarts the backend when files
+change.
 Set `MONGO_URI` in `backend/.env` to your MongoDB Atlas connection string.
 Create a database user and allow your development IP in Atlas Network Access.
 Keep the URI private and percent-encode special characters in credentials.
@@ -68,6 +70,16 @@ Google sign-in requires a Web OAuth client ID from Google Cloud. Set
 `VITE_GOOGLE_CLIENT_ID` in `frontend/.env`; add the frontend origin to the
 OAuth client's authorized JavaScript origins. The backend verifies each Google
 credential before creating or signing in a reader account.
+
+### Deploy the frontend to Netlify
+
+The root `netlify.toml` configures Netlify to build `frontend/` and publish its
+`dist/` folder. It also supplies the Render API URL and the public Google Web
+OAuth client ID at build time. The `frontend/public/_redirects` file keeps
+client-side routes such as `/login` working on direct visits and page refreshes.
+After pushing changes, trigger a new Netlify deploy. In Google Cloud Console,
+add `https://granthoneer.netlify.app` (and any custom frontend domain) as an
+authorized JavaScript origin for the Web OAuth client.
 
 Email login uses `POST /api/auth/login`. Email registration uses
 those three OTP endpoints above.
