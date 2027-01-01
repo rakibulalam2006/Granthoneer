@@ -1,5 +1,7 @@
 # Granthoneer
 
+granthoneer.netlify.app
+
 The project is split into two independently runnable applications:
 
 - `frontend/` contains the React + Vite client.
